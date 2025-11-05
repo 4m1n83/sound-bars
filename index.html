@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+  </head>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    .container {
+      display: flex;
+      width: 90vw;
+      margin: auto;
+      .bar {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        height: 100px;
+        .bar-1 {
+          height: 100%;
+        }
+        .bar-2 {
+          height: 0%;
+        }
+      }
+    }
+  </style>
+  <body>
+    <h2>Please speak while allowing your mic usage</h2>
+    <div class="container"></div>
+  </body>
+  <script>
+    const buffSize = 512;
+    const container = document.querySelector(".container");
+    const bars = {};
+    for (let i = 0; i < buffSize / 2; i++) {
+      const bar = document.createElement("div");
+      bar.classList.add("bar", `bar-${i}`);
+      const bar1 = document.createElement("div");
+      bar1.classList.add("bar-1");
+      const bar2 = document.createElement("div");
+      bar2.classList.add("bar-2");
+      bar2.style.backgroundColor = `hsl(${Math.trunc(
+        (300 * i) / 255
+      )}, 100%, 50%)`;
+      bar.appendChild(bar1);
+      bar.appendChild(bar2);
+      bars[`${i}-1`] = bar1;
+      bars[`${i}-2`] = bar2;
+      container.appendChild(bar);
+    }
+    if (navigator?.mediaDevices?.getUserMedia) {
+      navigator.mediaDevices
+        .getUserMedia({
+          audio: true,
+        })
+        .then((stream) => {
+          const audioCtx = new AudioContext();
+          const source = audioCtx.createMediaStreamSource(stream);
+          const analyser = audioCtx.createAnalyser();
+          analyser.fftSize = buffSize;
+          analyser.minDecibels = -90;
+          analyser.maxDecibels = -10;
+          const dataArray = new Uint8Array(analyser.frequencyBinCount);
+          source.connect(analyser);
+          function print() {
+            analyser.getByteFrequencyData(dataArray);
+            for (let i = 0; i < analyser.frequencyBinCount; i++) {
+              bars[`${i}-1`].style.height = `${
+                100 - (100 * dataArray[i]) / 255
+              }%`;
+              bars[`${i}-2`].style.height = `${(100 * dataArray[i]) / 255}%`;
+            }
+            requestAnimationFrame(print);
+          }
+          print();
+        });
+    }
+  </script>
+</html>
